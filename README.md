@@ -37,7 +37,8 @@ src/qcover/            core library: KG I/O, hubs, partition (CERT, the paper's 
 experiments/           the scripts of the paper's runs (drivers, stages, evaluation, tables)
 scripts/evaluate.py    thin wrapper: runs a driver's evaluation jobs in order (MuSiQue, LoCoMo)
 resources/             prompts, one file per version (resources/prompts/<version>.yaml; the text below names prompts by
-                       version, e.g. defect-gen-dense-v2), relation families, literal patterns
+                       version, e.g. defect-gen-dense-v2), relation families, literal patterns, and two small
+                       2WikiMultihopQA files of the paper's runs (resources/paper/)
 configs/               run settings (default.yaml), dataset configs, paper_settings.yaml (descriptive)
 third_party/           atlas_rag_min (a vendored subset of atlas-rag, MIT), DeepRefine (git submodule)
 assets/                the overview figure
@@ -249,12 +250,17 @@ sets the money limit). The stages can also be run one by one (`python experiment
 MuSiQue.
 
 **Files from earlier 2WikiMultihopQA experiments.** The 2WikiMultihopQA chain reads these files of the project's earlier
-experiments:
+experiments. This repository provides the first two (`resources/paper/`), so that the October analysis chain that
+wrote them need not be run again. Copy them to the path the scripts read:
+
+```bash
+mkdir -p runs/refine/two_level && cp resources/paper/bench_split.json resources/paper/facts.jsonl runs/refine/two_level/
+```
 
 | File | Content | Written by |
 |---|---|---|
-| `runs/refine/two_level/bench_split.json` | the dev / test halves of the 1000 benchmark questions (Table 1's seen / unseen) | `two_level.bench_split()`: the questions of `facts.jsonl` keep their half, the others fill the halves in a random order (seed 2026) |
-| `runs/refine/two_level/facts.jsonl` | the recoverable missing facts of an earlier error analysis, with their half | `two_level.facts()`, from the outputs of `miss_attrib.py all` and `oracle_query.py all`, with an LLM classification of each fact (prompt gap-v1); `v4cap.py`'s `hits` stage, which judges the written triples that match one of these facts, reads it too |
+| `runs/refine/two_level/bench_split.json` (provided: `resources/paper/bench_split.json`) | the dev / test halves of the 1000 benchmark questions (Table 1's seen / unseen), as benchmark `_id`s | `two_level.bench_split()`: the questions of `facts.jsonl` keep their half, the others fill the halves in a random order (seed 2026) |
+| `runs/refine/two_level/facts.jsonl` (provided: `resources/paper/facts.jsonl`) | the 244 recoverable missing facts of an earlier error analysis, with their half: the question `_id`, the supporting sentence, an LLM classification of the fact (prompt gap-v1) and where the fact's entity sits in the KG | `two_level.facts()`, from the outputs of `miss_attrib.py all` and `oracle_query.py all`; `v4cap.py`'s `hits` stage, which judges the written triples that match one of these facts, reads it too |
 | `runs/refine/downstream/queries/bench_1000.jsonl` | the 1000 benchmark questions in benchmark order as DeepRefine queries: `query` = the question, `answer`, and `original_chunk` = the question's own `context` passages | `refine_downstream.py inputs`, which copies `runs/query_sets/bench_1000.jsonl` (written by an earlier script that is not in this repository) |
 | `runs/query_set_v2_onepr/regions.jsonl`, `runs/refine/two_level/step2/questions_b.jsonl` | an earlier question set and its regions | an earlier script that is not in this repository, and `two_level.py`'s step 2. `batch_refine.setup()` opens both files, but their contents do not enter the (F) questions or V4-500's regions, groups and passages: with both files empty, `batch_full.py`'s question generation and `heldout_half.py prepare` write the same files |
 
