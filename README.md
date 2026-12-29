@@ -2,7 +2,7 @@
 
 # QCover: Coverage-Guaranteed Query Synthesis for Knowledge Self-Improvement
 
-[![arXiv](https://img.shields.io/badge/arXiv-2612.44536-b31b1b.svg)](https://arxiv.org/abs/2612.44536)
+[![arXiv](https://img.shields.io/badge/arXiv-2612.44536-b31b1b.svg)](https://arxiv.org/abs/2612.44536) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 🧩 *Ask your knowledge graph what it should know*
 
@@ -168,7 +168,8 @@ python experiments/locomo_data.py check
 
 ## 🚀 Running QCover
 
-**Run labels.** The scripts, their output directories and the sections below name the paper's runs:
+<details>
+<summary><b>Run labels</b> (the names the scripts, their output directories and the sections below give the paper's runs)</summary>
 
 - `V4-500` (MuSiQue, 2WikiMultihopQA), `V4-472` (HotpotQA), `V4-500B` (LoCoMo): QCover's final configuration (called
   V4 in the code), with the first level's capacity B chosen for about 500 / 472 / 500 regions with triples. On
@@ -188,6 +189,8 @@ python experiments/locomo_data.py check
 - `N1-…`: refinement without the queries (the w/o Query ablation). `original`: the KG before refinement.
 - Seen / unseen: the half of the questions a baseline was refined on, and the other half (2WikiMultihopQA: `dev` /
   `test`; HotpotQA, MuSiQue, LoCoMo: `A` / `B`).
+
+</details>
 
 The commands below and in [Evaluation](#-evaluation) are for MuSiQue. For LoCoMo, replace `musique_full.py` with `locomo_b.py` and
 `DQ_SETTING=musique` with `DQ_SETTING=locomo`. `locomo_b.py` runs `locomo_full.py`'s code with the paper's LoCoMo
