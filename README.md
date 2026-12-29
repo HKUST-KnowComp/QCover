@@ -1,15 +1,34 @@
+<div align="center">
+
 # QCover: Coverage-Guaranteed Query Synthesis for Knowledge Self-Improvement
 
-QCover refines a knowledge graph (KG) extracted by an LLM. It partitions the KG into capacity-bounded regions, so that
-every covered triple of a region with queries reaches the refiner in exactly one batch. It then partitions each region again into small groups and
-synthesizes defect-oriented questions for each group. Finally, it refines each region in one LLM call that sees the
-region's triples, passages and questions.
+[![arXiv](https://img.shields.io/badge/arXiv-2612.44536-b31b1b.svg)](https://arxiv.org/abs/2612.44536)
+
+🧩 *Ask your knowledge graph what it should know*
+
+</div>
+
+## Overview
+
+QCover improves a knowledge graph (KG) that an LLM extracted from a corpus, without user questions: it writes its own.
+It splits the KG into regions, asks questions aimed at the likely defects of each region, and lets a refiner fix each
+region with the region's triples, source passages and questions in view. The partition ensures that every covered
+triple of a region with queries reaches the refiner in exactly one batch.
+
+<p align="center"><img src="assets/overview.png" alt="QCover overview" width="90%"></p>
+
+- **Coverage-guaranteed partition.** The KG is split into capacity-bounded regions, and each region again into small
+  groups with anchors. This step makes no model call.
+- **Defect-oriented query synthesis.** For each group, the synthesizer writes questions aimed at likely defects. The
+  answer, evidence and defect type it produces are withheld from the refiner.
+- **Region-batched refinement.** One refiner call per region sees the region's triples, passages and questions and
+  proposes `insert` and `replace` edits. A `replace` is written only after the old-fact judge confirms the old triple.
 
 This repository contains the code of the paper's experiments as it was run: the two-level partition, query synthesis,
 refinement, the RAG evaluation, the two baselines (DeepRefine, GraphRefine) and the significance tests, on
 2WikiMultihopQA, HotpotQA, MuSiQue and LoCoMo.
 
-## Repository layout
+### Repository layout
 
 ```
 src/qcover/            core library: KG I/O, hubs, partition (CERT, tree DP), anchors, refinement, RAG evaluation, call cache
@@ -18,9 +37,10 @@ scripts/evaluate.py    thin wrapper: runs a driver's evaluation jobs in order (M
 resources/             prompts (resources/prompts/<version>.yaml), relation families, literal patterns
 configs/               run settings (default.yaml), dataset configs, paper_settings.yaml (descriptive)
 third_party/           atlas_rag_min (a vendored subset of atlas-rag, MIT), DeepRefine (git submodule)
+assets/                the overview figure
 ```
 
-## Environment
+## 🪜 Environment
 
 The paper's runs used Python 3.10.19 on Linux with the packages pinned in `requirements.txt`.
 
@@ -36,7 +56,7 @@ export PYTHONPATH=src:third_party:experiments
 DeepRefine is a git submodule pinned at commit `41e6868`. Its evaluation code (its bundled AutoSchemaKG `atlas_rag`) is
 used for the RAG evaluation. If you cloned without `--recursive`, run `git submodule update --init third_party/DeepRefine`.
 
-## Configuration
+### Configuration
 
 - **Model endpoints.** Copy `.env.example` to `.env` and fill it in. Each role reads `<PREFIX>_MODEL`, `_BASE_URL`,
   `_API_KEY` and `_EXTRA_BODY` (JSON):
@@ -59,7 +79,7 @@ used for the RAG evaluation. If you cloned without `--recursive`, run `git submo
   N, B, b, the passage rule, the edit limit and the output limit. Each entry names the constant or config entry the scripts
   actually read. The file itself is not read by any script.
 
-## Data Preparation
+## 📊 Data Preparation
 
 Each dataset needs three things under `data/`:
 
@@ -115,9 +135,9 @@ python experiments/locomo_data.py check
 `python -m qcover.io.setup_data --check` verifies the 2WikiMultihopQA and HotpotQA files against the digests in
 `configs/data_sources.yaml`.
 
-## Pipeline
+## 🚀 Running QCover
 
-The commands below are for MuSiQue. For LoCoMo, replace `musique_full.py` with `locomo_b.py` and
+The commands below and in [Evaluation](#-evaluation) are for MuSiQue. For LoCoMo, replace `musique_full.py` with `locomo_b.py` and
 `DQ_SETTING=musique` with `DQ_SETTING=locomo`. `locomo_b.py` runs `locomo_full.py`'s code with the paper's LoCoMo
 setting: B = 16, and the conversation speakers as hubs. Outputs go to `runs/musique/full/` and `runs/locomo/planB/`.
 
@@ -156,12 +176,14 @@ The baselines and the ablation run as stages of the same driver:
 On LoCoMo, `qarefine` and `grrefine` are stages of `locomo_full.py`; `n1refine` and `n1rebuild` are stages of
 `locomo_b.py`.
 
+## 🔍 Evaluation
+
 **4. Evaluation** (Table 1). This runs every evaluation job of the driver in its order: topN 10 with the five retrievers,
 topN 20 with SimpleGraph and ToG, and Subgraph at 2 hops. Failed reader calls are asked again for up to three rounds.
 It then runs the reader correction and equiv-v1.
 
 ```bash
-python scripts/evaluate.py --dataset musique
+python scripts/evaluate.py --dataset musique     # LoCoMo: --dataset locomo
 ```
 
 **5. Tables and significance tests** (Table 1). HippoRAG / HippoRAG2 are re-evaluated on the graphs whose new
@@ -180,7 +202,7 @@ python experiments/final_tables.py tables
 (2WikiMultihopQA; it writes `runs/heldout/2wiki/b500.json`). Both drivers build on earlier runs (see Reproducibility).
 The full command sequence for these two datasets is not yet listed here.
 
-## Reproducibility
+## 📘 Reproducibility
 
 - **Deterministic steps.** The partition, the groups, the anchors and the region passages use no randomness and no model
   call.
@@ -193,6 +215,13 @@ The full command sequence for these two datasets is not yet listed here.
   With the cache of the paper's runs, re-running the stages reproduces the runs exactly. With an empty cache, new replies
   can differ, and so can the questions, the edits and the scores. For example, replaying LoCoMo's synthesis, refinement
   and export offline from the cache gives the same question files and the same refined graph as the paper.
+- **Evaluation.** A reader call that fails is asked again, for up to three rounds. A (question, retriever) pair that
+  still fails scores 0. When the reader's output contains no answer, the reader is asked once more for a final answer
+  (`finalize-v1`), for every KG alike.
+
+<details>
+<summary><b>Re-proposal</b> (refinement re-asks a region whose input changed)</summary>
+
 - **Re-proposal.** Refinement writes regions back in order. To run calls in parallel, it sends the requests for up to
   2 × workers later regions early, rendered on the KG as it was at that moment. When a region's turn comes, its input is
   rendered again on the current KG. If earlier edits changed its triples or passages, it is asked again with the new
@@ -200,9 +229,12 @@ The full command sequence for these two datasets is not yet listed here.
   written back is always the one for the current input. The paper's runs re-proposed 2 / 3 / 5 / 103 regions
   (2WikiMultihopQA / HotpotQA / MuSiQue / LoCoMo); these calls are counted in the cost table. A reply that cannot be
   parsed is asked again as a new draw (3 regions on MuSiQue).
-- **Evaluation.** A reader call that fails is asked again, for up to three rounds. A (question, retriever) pair that
-  still fails scores 0. When the reader's output contains no answer, the reader is asked once more for a final answer
-  (`finalize-v1`), for every KG alike.
+
+</details>
+
+<details>
+<summary><b>Dependence on earlier runs</b> (2WikiMultihopQA, HotpotQA, estimates, HippoRAG cells)</summary>
+
 - **Dependence on earlier runs.**
   - 2WikiMultihopQA's final KG (V4-500-cap) refines again the deduplicated questions of the V4-500 run with the final
     output and edit limits.
@@ -215,17 +247,17 @@ The full command sequence for these two datasets is not yet listed here.
   - Table 1's HippoRAG / HippoRAG2 cells come from the re-evaluation on graphs with corrected new-node source passages
     (`node_source_fix.py`, `hippo_rerun.py`). The current export code writes these source passages directly.
 
-## Not included
+</details>
 
 The code of the DeepSeek re-extraction experiments (Appendix O) is not included in this repository.
 
-## Citation
+## 📖 Citation
 
 ```bibtex
 @article{wei2026qcover,
   title   = {QCover: Coverage-Guaranteed Query Synthesis for Knowledge Self-Improvement},
   author  = {Wei, Yang and Huang, Haoyu and Gao, Yisen and Bai, Jiaxin and Song, Yangqiu},
-  year    = {2026},
-  note    = {arXiv preprint, ID to appear}
+  journal = {arXiv preprint arXiv:2612.44536},
+  year    = {2026}
 }
 ```
