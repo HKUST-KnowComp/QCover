@@ -1,0 +1,37 @@
+# Single-fact question about a focus entity, version single-v2: as single-v1,
+# with the triples the graph already has at the focus entity listed, and the
+# question asked about a fact of the focus passage that is not among them (only
+# when the passage states nothing else may an existing fact be asked); the
+# question must name the focus entity. `user` is a str.format template: {FOCUS}
+# {FOCUS_PASSAGE} {KNOWN} {TRIPLES} {PASSAGES}; literal braces are doubled.
+# Never edit a released version: add a new file with a new version name.
+version: single-v2
+system: |-
+  You write single-fact questions from source passages to complete a knowledge
+  graph: each question asks a fact the graph is missing.
+user: |-
+  Focus entity: {FOCUS}
+
+  The focus entity's passage:
+  {FOCUS_PASSAGE}
+
+  Facts the knowledge graph already has about "{FOCUS}" (subject | relation | object):
+  {KNOWN}
+
+  Other knowledge-graph triples of this part of the graph:
+  {TRIPLES}
+
+  Other source passages of this part of the graph:
+  {PASSAGES}
+
+  Write one question that:
+  - contains the name "{FOCUS}" and asks one fact about it (no second hop, no
+    comparison);
+  - is answered by a sentence of the focus entity's passage, the answer being a
+    short span of that sentence;
+  - asks a fact that is NOT among the facts the graph already has about
+    "{FOCUS}" (one it lacks, or states wrongly). Only if the passage states no
+    other fact about "{FOCUS}" may you ask one of those.
+
+  Return JSON only:
+  {{"question": "...", "answer": "...", "evidence": "the sentence of the focus entity's passage, word for word"}}

@@ -1,0 +1,39 @@
+# KG gap classifier, version gap-v1: for a benchmark question whose needed fact
+# is missing or wrong in the knowledge graph, which kind of gap is it, and which
+# entity holds the missing fact? `user` is a str.format template: {QUESTION}
+# {ANSWER} {SUPPORT} {TRIPLES}; literal braces are doubled. Never edit a released
+# version: add a new file with a new version name.
+version: gap-v1
+system: |-
+  You analyse gaps in a knowledge graph built from text. You judge only from the
+  material given, not from outside knowledge.
+user: |-
+  Question: {QUESTION}
+  Reference answer: {ANSWER}
+
+  Supporting sentences:
+  {SUPPORT}
+
+  Knowledge-graph triples extracted from the passages of these sentences
+  (subject | relation | object):
+  {TRIPLES}
+
+  A fact needed to reach the reference answer is missing or wrong in the triples.
+  Name that fact and the entity it is about, and classify the gap:
+  - "A": an attribute of an entity (typically the intermediate entity the question
+    reaches first, e.g. its birthplace, death date, nationality, founding year) has
+    no triple at all.
+  - "B": the attribute is in the triples, but folded into a composite description
+    (a long object or relation such as "1939 American adventure film directed by
+    X") instead of a triple of its own.
+  - "C": the triples link the right pair of entities with a wrong relation (e.g.
+    "resided in" instead of "born in", "born" instead of "died").
+  - "other": none of these.
+
+  Return JSON only:
+  {{"category": "A" or "B" or "C" or "other",
+    "missing_fact": ["subject", "relation", "object"],
+    "entity": "the entity the missing fact is about",
+    "support": "the id of the supporting sentence that states it, e.g. S2",
+    "triple": "the id of the triple involved for B or C, e.g. T5, else null",
+    "reason": "one short sentence"}}

@@ -1,0 +1,19 @@
+# Reader correction, version finalize-v1: the reader's output had no final
+# answer; the same reader is asked once more for the final answer its reasoning
+# reaches. `user` is a str.format template: {QUESTION} {REASONING}; literal
+# braces are doubled. Never edit a released version: add a new file with a new
+# version name.
+version: finalize-v1
+system: |-
+  You state the final answer that a piece of reasoning reaches.
+user: |-
+  Question: {QUESTION}
+
+  Reasoning:
+  {REASONING}
+
+  Based only on the reasoning above, give the final answer to the question as a
+  short phrase, with no explanation. If the reasoning reaches no answer, give the
+  most likely short answer it points to.
+
+  Answer:

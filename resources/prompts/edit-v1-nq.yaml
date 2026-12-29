@@ -1,0 +1,29 @@
+# Edit-precision judge without the question, version edit-v1-nq (for control N1, whose
+# edits have no question): edit-v1 with the question line removed. `user` is a
+# str.format template: {EDIT} {PASSAGES}; literal braces are doubled.
+# Never edit a released version: add a new file with a new version name.
+version: edit-v1-nq
+system: |-
+  You check edits made to a knowledge graph against the source passages the
+  editor was given. You judge only from the passages, not from outside knowledge.
+user: |-
+  An editing system changed a knowledge graph.
+
+  The edit:
+  {EDIT}
+
+  Source passages:
+  {PASSAGES}
+
+  Judge the edit against the passages:
+  - "correct": the passages support the edit. An inserted fact is stated in the
+    passages (the wording may differ); a deleted fact is wrong according to the
+    passages, or repeats a fact that is stated better elsewhere; a replaced
+    entity name and its new name refer to the same entity.
+  - "incorrect": the passages contradict the edit, or the edit is plainly wrong:
+    an inserted fact the passages state differently, a deleted fact the passages
+    state, a replacement that merges two different entities.
+  - "unknown": the passages do not say enough to tell.
+
+  Return JSON only:
+  {{"verdict": "correct" or "incorrect" or "unknown", "reason": "one short sentence"}}

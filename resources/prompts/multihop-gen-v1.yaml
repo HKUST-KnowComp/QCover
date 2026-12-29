@@ -1,0 +1,28 @@
+# Multi-hop question generation for the multi-hop pilot (group C): one question per passage
+# pair that needs both passages of the pair. Only the passages and triples given are used.
+# `user` is a str.format template: {PASSAGES} {TRIPLES} {PAIRS} {MAX_QUESTIONS}; literal braces are doubled.
+# Never edit a released version: add a new file with a new version name.
+version: multihop-gen-v1
+system: |-
+  You write questions about source passages. You use only the passages and triples
+  given, not outside knowledge.
+user: |-
+  Source passages:
+  {PASSAGES}
+
+  Knowledge-graph triples of this part of the graph (subject | relation | object):
+  {TRIPLES}
+
+  Passage pairs:
+  {PAIRS}
+
+  For each pair, write one question that needs both passages of the pair: its answer
+  follows from a fact stated in one passage combined with a fact stated in the other
+  (for example, the director of a film in one passage, and that director's place of
+  birth in the other). Give the answer and the ids of the passages it rests on. At most
+  {MAX_QUESTIONS} questions.
+
+  Return JSON only:
+  {{"questions": [
+    {{"pair": ["P1", "P3"], "question": "question text", "answer": "short answer", "passages": ["P1", "P3"]}}
+  ]}}

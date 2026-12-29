@@ -1,0 +1,131 @@
+# Run-wide settings. Module-specific parameters live next to their module's
+# section below as each module is migrated.
+
+# The one seed. Partitioning uses no randomness at all; the seed only feeds
+# explicit np.random.default_rng(seed) generators passed into sampling code.
+seed: 2026
+
+anchors:
+  # generation plan (qcover.anchors.groups): the smallest k in 1..3 whose best
+  # r=0 anchor set reaches rho_target; anchors within group_dist hops of each
+  # other inside the region share one generation call
+  rho_target: 0.9
+  group_dist: 2
+
+mentions:
+  # which anchors a question mentions (qcover.mentions, docs/open_questions.md
+  # OQ-1): "fuzzy" = question_mentions_anchor exact or partial (new results);
+  # "exact" = text_mentions_entity, word-bounded (reproduces REAfiner exp2/exp4)
+  rule: fuzzy
+
+retrievers:
+  # REAfiner exp2 / exp4 settings (exp2_run.TOPN, exp2_retrieve.F_* / E_*)
+  D:
+    topN: 30                    # vendored SimpleGraphRetriever
+  F:                            # DeepRefine stepwise retrieval, LLM judgement removed
+    base_top_k: 10
+    max_hops: 3
+    caps: [10, 30, 50]          # max_triple_num_by_step
+    max_triple_num: 50
+  E:                            # DeepRefine _collect_query_candidate_triples
+    retrieve_topk: 10
+    one_hop_sample_sizes: [100] # exp4: E100 only; exp2 also ran 500
+
+generate:
+  # qcover.generate.checks.question_mentions_anchor: minimum token_sort_ratio
+  # for a fuzzy ("partial") anchor mention; also check_question's answer match
+  anchor_fuzz_min: 85
+  # the anchor verdicts all_checks_pass (and so the main question) accepts:
+  # "oq1" -- every anchor exact or partial (docs/open_questions.md OQ-1; new
+  # results); "exp4" -- every anchor exact (REAfiner exp4; reproduction only)
+  anchor_check: oq1
+  # the prompt (resources/prompts/<version>.yaml) and the call (REAfiner exp4)
+  prompt_version: anchor-v1
+  # the generator model, the extra_body merged into every request, and a suffix
+  # appended to every user prompt; all three are part of the request (and so of
+  # the cache key) and recorded in every generation record. Endpoint and key
+  # stay in .env (QCOVER_GEN_BASE_URL / QCOVER_GEN_API_KEY).
+  # Chosen 2026-10-11 by experiments/gen_model_probe.py (reports/gen_probe/):
+  # qwen3.6-27b, thinking off through chat_template_kwargs plus "/no_think" --
+  # the only setting with 20/20 replies without thinking, finish_reason stop and
+  # parsed questions; {enable_thinking: false} alone gave 20/20 thinking replies.
+  # Earlier runs pin their own settings: exp5 (and REAfiner exp4) qwen3-8b with
+  # {enable_thinking: false} and no suffix (experiments/query_set_v1_generate.py); prompt_v2_pilot
+  # qwen3.6-27b with {enable_thinking: false} and no suffix (experiments/prompt_v2_pilot.py).
+  model: qwen3.6-27b
+  extra_body: {chat_template_kwargs: {enable_thinking: false}}
+  user_suffix: /no_think
+  temperature: 0.0
+  # 2000 from 2026-10-11 (exp7 on); exp4 / exp5 / prompt_v2_pilot / the generator probe sent 1200
+  # (qcover.generate.run.EXP4_REQUEST pins it for them)
+  max_new_tokens: 2000
+  # questions asked per call: n_many if the region shows >= threshold triples
+  n_questions: {threshold: 10, n_many: 5, n_few: 3}
+  # a reply that does not parse is asked again (a new "draw" -- see qcover.cache)
+  parse_retries: 2
+  # what makes two calls "the same" for the call cache: "request" -- the body
+  # (+ draw) only, so identical requests share one reply (deterministic
+  # replay); "job" -- the job key too, so identical requests from different
+  # jobs are separate calls -- only for replaying REAfiner exp4's records.
+  # Deliberate repeated sampling uses an explicit sample_idx (docs/caching.md).
+  cache_scope: request
+  # transport failures (timeout, rate limit, 5xx, connection) are retried
+  transport_attempts: 5
+  backoff_s: [4, 8, 16, 32]
+  # check_question: phrases a question must not contain (lower-cased substring)
+  banned_phrases: ["knowledge graph", "facts", "triples", "the data",
+                   "the information above", "the given"]
+
+evaluate:
+  retrievers: [F, E100, D]
+  # failure diagnosis (REAfiner exp4 follow-up): planned coverage below
+  # plan_min -> "planned coverage too low"; mentioned coverage more than
+  # mention_slack below planned -> "anchors not mentioned"; else "mentioned but
+  # not retrieved"
+  plan_min: 0.9
+  mention_slack: 0.05
+
+refine:
+  # DeepRefine constructor arguments. Source: DeepRefine (41e6868 = ecd53ce code)
+  # benchmark/autograph/benchmarking_graph_refiner.py, the script that refines a
+  # KG and then benchmarks it; DeepRefine.__init__ defaults in brackets where
+  # they differ (autorefiner/src/deeprefine.py).
+  base_top_k: 10                       # [10]
+  max_hops: 3                          # [3]
+  max_triple_num: 50                   # [90]
+  max_triple_num_by_step: [10, 30, 50] # [None -> the training schedule 10, 50, 90]
+  history_horizon_size: 3              # [3]
+  if_gen_answer: false                 # [true]
+  ground_inserts: false                # [true]
+  ground_mode: "off"                   # ["both"]
+  require_query_overlap: false         # [false]; the script flag --require_query_overlap
+  skip_generic_objects: false          # [true]
+  skip_conflict_inserts: false         # [true]
+  skip_action_if_answerable: false     # [true]
+  max_actions: 5                       # [10]; the script flag --max_refine_actions, default 5
+  max_format_retry: 2                  # [2]
+  seed: 2026                           # [2026]
+  # DeepRefine calls the LLM without max_new_tokens in one place (abduction);
+  # atlas_rag GenerationConfig.max_tokens is 2048 there
+  default_max_new_tokens: 2048
+  # The refine model is not chosen yet. Its name, endpoint, key and extra_body
+  # come only from the environment / .env: QCOVER_REFINE_MODEL,
+  # QCOVER_REFINE_BASE_URL, QCOVER_REFINE_API_KEY, QCOVER_REFINE_EXTRA_BODY (JSON).
+  # Runs live under runs/refine/<run_name>/ on a copy of the KG.
+  checkpoint_every: 50                 # queries between checkpoints
+  keep_checkpoints: 2                  # older checkpoints are deleted
+
+rag_eval:
+  # DeepRefine own QA evaluation (AutoSchemaKG atlas_rag RAGBenchmark, as in
+  # benchmarking_graph_refiner.py): retrieve topN triples, the reader answers
+  # with generate_with_context_kg, QAJudger scores EM / F1 on the short answer.
+  # The script used [TogV3Retriever, SubgraphRetriever]; REAfiner bench_eval
+  # used [SimpleGraphRetriever, SubgraphRetriever] (TogV3 is the expensive one).
+  retrievers: [SimpleGraphRetriever, SubgraphRetriever]
+  topN: 10
+  dataset: 2wikimultihopqa
+  # Reader model: DeepRefine default is Qwen/Qwen2.5-7B-Instruct on a local vLLM.
+  # Name, endpoint, key and extra_body come only from the environment / .env:
+  # QCOVER_READER_MODEL, QCOVER_READER_BASE_URL, QCOVER_READER_API_KEY,
+  # QCOVER_READER_EXTRA_BODY (JSON). Thinking off through the generator
+  # chat_template_kwargs, as the script does.

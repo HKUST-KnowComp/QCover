@@ -1,0 +1,35 @@
+# Literal nodes: a node whose name matches one of these AS A WHOLE (after
+# strip()) is a literal (date, year, number) and joins the hub set H_rel+lit.
+#
+# Order matters: the first match names the kind. `number` would also accept a
+# bare year, so `year` comes first and a bare 3-4 digit number is reported as a
+# year. {MONTH} is replaced by the `month` alternation below.
+#
+# Deliberately NOT literals: names that merely contain digits ("1911 Revolution",
+# "Apollo 11", "Iron Man 3", "Louis XIV") -- see tests/unit/test_hubs.py.
+month: '(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)'
+patterns:
+  - kind: year            # 1920, 943, ca. 1500, c.1500, circa 1500, 1920s
+    pattern: '^(?:ca\.?|c\.?|circa)?\s*\d{3,4}s?$'
+    ignore_case: true
+  - kind: date_dmy        # 24 October 1943 / 24 Oct 1943
+    pattern: '^\d{1,2}\s+{MONTH}\.?\s+\d{3,4}$'
+    ignore_case: true
+  - kind: date_mdy        # October 24, 1943 / October 24 1943
+    pattern: '^{MONTH}\.?\s+\d{1,2},?\s+\d{3,4}$'
+    ignore_case: true
+  - kind: month_year      # March 1612
+    pattern: '^{MONTH}\.?\s+\d{3,4}$'
+    ignore_case: true
+  - kind: date_iso        # 1943-10-24 / 1943/10/24
+    pattern: '^\d{4}[-/]\d{1,2}[-/]\d{1,2}$'
+    ignore_case: false
+  - kind: date_slash      # 24/10/1943 / 24-10-1943
+    pattern: '^\d{1,2}[-/]\d{1,2}[-/]\d{2,4}$'
+    ignore_case: false
+  - kind: year_range      # 1914 and 1920 / 1914-1920 / 1914–1920 / 1914 to 1920
+    pattern: '^\d{3,4}\s*(?:and|to|until|[-–—~])\s*\d{3,4}$'
+    ignore_case: true
+  - kind: number          # 432 / 1,234 / 3.5 / 1,234.56
+    pattern: '^\d{1,3}(?:,\d{3})+(?:\.\d+)?$|^\d+(?:\.\d+)?$'
+    ignore_case: false

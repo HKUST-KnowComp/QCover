@@ -1,0 +1,30 @@
+# Single-fact question about a focus entity, version single-v1: the knowledge
+# graph of a region and its source passages are given; the question asks one
+# fact about the focus entity, answered by its own passage, preferably a fact
+# the graph lacks or states wrongly. `user` is a str.format template: {FOCUS}
+# {FOCUS_PASSAGE} {TRIPLES} {PASSAGES}; literal braces are doubled. Never edit a
+# released version: add a new file with a new version name.
+version: single-v1
+system: |-
+  You write single-fact questions from source passages to check and complete a
+  knowledge graph.
+user: |-
+  Focus entity: {FOCUS}
+
+  The focus entity's passage:
+  {FOCUS_PASSAGE}
+
+  Knowledge-graph triples of this part of the graph (subject | relation | object):
+  {TRIPLES}
+
+  Other source passages of this part of the graph:
+  {PASSAGES}
+
+  Write one question that:
+  - names "{FOCUS}" and asks one fact about it (no second hop, no comparison);
+  - is answered by a sentence of the focus entity's passage, the answer being a
+    short span of that sentence;
+  - preferably asks a fact the triples do not give, or give wrongly.
+
+  Return JSON only:
+  {{"question": "...", "answer": "...", "evidence": "the sentence of the focus entity's passage, word for word"}}

@@ -1,0 +1,89 @@
+# Every file under the data root (QCOVER_DATA_ROOT, default <repo>/data): where it
+# comes from and its sha256. Sources are paths RELATIVE to the directory named by
+# an environment variable (`roots`), so nothing here depends on one machine.
+#
+#   python -m qcover.io.setup_data            # link (or --copy) and verify
+#   python -m qcover.io.setup_data --check    # verify only
+#
+# A target with `convert_from` can also be rebuilt from a graphml target with
+# `python -m qcover.io.convert`; `sha256` lists every accepted digest.
+# data/MANIFEST.md describes the same files for people; the tests keep the two,
+# and configs/datasets/*.yaml, in agreement.
+
+roots:
+  reafiner: QCOVER_REAFINER_ROOT          # the REAfiner checkout (read only)
+  autograph_r1: QCOVER_AUTOGRAPH_R1_ROOT  # the AutoGraph-R1 checkout (read only)
+
+files:
+  # ---------------------------------------------------------------- graphml
+  - target: kg/graphml/2wikimultihopqa_graph.graphml
+    sha256: [c6fd068eab58439458c5008cb33aca9828be9d4f01b089f8433bc825c8f50a68]
+    source: {root: reafiner, path: data/kg/2wikimultihopqa_output/kg_graphml/2wikimultihopqa_graph.graphml}
+
+  - target: kg/graphml/hotpotqa_graph.graphml
+    sha256: [a260cdc0b8db936d1784fe662aa19bebe004accb92b3ab89d77173e60506ff68]
+    source:
+      root: autograph_r1
+      path: data/autograph/checkpoints/20260301_010653_qwen2.5-3B-autograph-easy-docsize15-textlinkingFalse-loose/global_step_50/actor/huggingface/constructed_kg/hotpotqa_output/kg_graphml/hotpotqa_graph.graphml
+
+  # ---------------------------------------------------------------- KG caches
+  - target: kg/kg_2wikimultihopqa.pkl
+    sha256:
+      - 001f332ef0de877919aee8aeb67b050fdab8fb19a838d1cab43f00b86793f01a   # REAfiner's cache
+      - d6a723352abd9de3789bb2bb0812c63de8dddcf8ac338fc72386a8c2b9fc79b7   # converted from the graphml
+    source: {root: reafiner, path: code/query_gen_exp/cache/kg_2wikimultihopqa.pkl}
+    convert_from: kg/graphml/2wikimultihopqa_graph.graphml
+
+  - target: kg/kg_hotpotqa.pkl
+    sha256: [2516db1dfcefeaeea4a8057532575524d6ecece8455e4552c37c36add8fa8f05]   # cache == converted
+    source: {root: reafiner, path: code/query_gen_exp/cheap_probes/cache/kg_hotpotqa.pkl}
+    convert_from: kg/graphml/hotpotqa_graph.graphml
+
+  # ---------------------------------------------------------------- 2wiki retrieval precompute
+  - target: kg/2wikimultihopqa_output/precompute/2wikimultihopqa_eventFalse_conceptFalse_edge_list.pkl
+    sha256: [0a31883610175bf49e5073372ad4558d179894a0386f947ffb1ce4829f544b8e]
+    source: {root: reafiner, path: data/kg/2wikimultihopqa_output/precompute/2wikimultihopqa_eventFalse_conceptFalse_edge_list.pkl}
+  - target: kg/2wikimultihopqa_output/precompute/2wikimultihopqa_eventFalse_conceptFalse_node_list.pkl
+    sha256: [00291876ff5d848c1761b3dbb2b02e7784c0b69c9f14235b46d33304d4a6066f]
+    source: {root: reafiner, path: data/kg/2wikimultihopqa_output/precompute/2wikimultihopqa_eventFalse_conceptFalse_node_list.pkl}
+  - target: kg/2wikimultihopqa_output/precompute/2wikimultihopqa_original_text_dict_with_node_id.pkl
+    sha256: [63892500be9b30aa197d34b3f2fe396512bda82b1dd4c0ee2c15a46c05d73847]
+    source: {root: reafiner, path: data/kg/2wikimultihopqa_output/precompute/2wikimultihopqa_original_text_dict_with_node_id.pkl}
+  - target: kg/2wikimultihopqa_output/precompute/2wikimultihopqa_eventFalse_conceptFalse_Qwen3-Embedding-0.6B_edge_embeddings.pkl
+    sha256: [a281c41e44ff0f7d88096265a2cb4adb59ce8012f1ea77d61c613392ac57a093]
+    source: {root: reafiner, path: data/kg/2wikimultihopqa_output/precompute/2wikimultihopqa_eventFalse_conceptFalse_Qwen3-Embedding-0.6B_edge_embeddings.pkl}
+  - target: kg/2wikimultihopqa_output/precompute/2wikimultihopqa_eventFalse_conceptFalse_Qwen3-Embedding-0.6B_node_embeddings.pkl
+    sha256: [e717c4875c89bbd0f07c0db4e724052fa1e6bb5789c5559e68d9d8774f167de5]
+    source: {root: reafiner, path: data/kg/2wikimultihopqa_output/precompute/2wikimultihopqa_eventFalse_conceptFalse_Qwen3-Embedding-0.6B_node_embeddings.pkl}
+  - target: kg/2wikimultihopqa_output/precompute/2wikimultihopqa_Qwen3-Embedding-0.6B_text_embeddings.pkl
+    sha256: [baa01725ed66808f5e9601b0651bda003962fd7b94a78919d649fd13ac6b16f6]
+    source: {root: reafiner, path: data/kg/2wikimultihopqa_output/precompute/2wikimultihopqa_Qwen3-Embedding-0.6B_text_embeddings.pkl}
+  - target: kg/2wikimultihopqa_output/precompute/2wikimultihopqa_eventFalse_conceptFalse_Qwen3-Embedding-0.6B_edge_faiss.index
+    sha256: [5809cde242aeefc3499fb8244953bf9ddc53f6106a998b7da222131fc54e823e]
+    source: {root: reafiner, path: data/kg/2wikimultihopqa_output/precompute/2wikimultihopqa_eventFalse_conceptFalse_Qwen3-Embedding-0.6B_edge_faiss.index}
+  - target: kg/2wikimultihopqa_output/precompute/2wikimultihopqa_eventFalse_conceptFalse_Qwen3-Embedding-0.6B_node_faiss.index
+    sha256: [be32227d4ee4f18985504beaee381d22f2f63af3691ead69e3abf00dd6b65b59]
+    source: {root: reafiner, path: data/kg/2wikimultihopqa_output/precompute/2wikimultihopqa_eventFalse_conceptFalse_Qwen3-Embedding-0.6B_node_faiss.index}
+  - target: kg/2wikimultihopqa_output/precompute/2wikimultihopqa_text_faiss.index
+    sha256: [9b4a95ba1bce164130dcf647c64d03873888218bf3a6b08084bb547b2c0b9df4]
+    source: {root: reafiner, path: data/kg/2wikimultihopqa_output/precompute/2wikimultihopqa_text_faiss.index}
+
+  # ---------------------------------------------------------------- REAfiner run records
+  # the full exp4 retrieval records (103 MB) -- only the large-scale regression
+  # that re-describes every stored retrieval reads them; the other tests use the
+  # cut-down copies in tests/fixtures/legacy/
+  - target: legacy_runs/exp4/records.jsonl
+    sha256: [8a3d0c4a888d16ff9ed50ca1b1c9c58fb071bc9bc97e2d9b41fd1b12925d6db5]
+    source: {root: reafiner, path: code/query_gen_exp/cheap_probes/exp4/records.jsonl}
+
+  # ---------------------------------------------------------------- benchmark questions
+  # the 1000 2WikiMultihopQA questions whose context paragraphs are the corpus
+  # the 2wiki KG was extracted from (experiment 6's human benchmark set)
+  - target: benchmarks/2wikimultihopqa.json
+    sha256: [7a2f0cb66570047f1c79e37aedb8a6258eac369b82a767242d9ebcd9f111708b]
+    source: {root: reafiner, path: code/benchmark/2wikimultihopqa.json}
+
+  # ---------------------------------------------------------------- saved partitions
+  - target: partitions/regions_spectral_B30.json.gz
+    sha256: [26d49373319565f0d24e568404e6fb2cd2ffbe7e6909c13e57b0f95100f39ec1]
+    source: {root: reafiner, path: code/query_gen_exp/cheap_probes/exp1/regions_spectral_B30.json.gz}

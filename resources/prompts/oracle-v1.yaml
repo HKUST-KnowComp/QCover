@@ -1,0 +1,22 @@
+# Oracle question writer, version oracle-v1: one question about the entity that
+# holds a fact missing from a knowledge graph, whose answer is exactly that fact
+# and nothing else. `user` is a str.format template: {ENTITY} {FACT} {SENTENCE};
+# literal braces are doubled. Never edit a released version: add a new file with
+# a new version name.
+version: oracle-v1
+system: |-
+  You write single-fact questions from a source sentence.
+user: |-
+  Entity: {ENTITY}
+  Fact (subject | relation | object): {FACT}
+  Source sentence: {SENTENCE}
+
+  Write one question that:
+  - names the entity "{ENTITY}" and asks about it;
+  - has exactly this fact as its answer (the object of the fact, as the sentence
+    words it);
+  - asks only this one fact (no second hop, no comparison).
+  The sentence must answer it on its own.
+
+  Return JSON only:
+  {{"question": "...", "answer": "..."}}

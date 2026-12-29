@@ -1,0 +1,55 @@
+# QCover's per-dataset settings in the paper (Appendix G). This file is DESCRIPTIVE: no script reads it.
+# The values the runs use are the constants and config entries named in `where`; change them there.
+#
+#   hub_threshold  H_rel: an entity whose weighted degree is at least this is a hub (the 99th percentile)
+#   N              target number of non-empty first-level regions (the number of questions DeepRefine refines on)
+#   B              first-level capacity: searched upward from max h(x); the value whose non-empty regions are closest to N
+#   b              second-level capacity (groups inside a region)
+#   passages       region passages: anchors' passages first, then the region's; at most 1,500 words
+#   edit_limit     edits accepted per region: min(240, max(30, n)), n = the region's deduplicated questions
+#   max_output     output limit of a refinement call (tokens)
+
+common:
+  b: 5                                    # experiments/batch_full.py B_GROUP; experiments/locomo_data.py B_GROUP
+  passage_words: 1500                     # experiments/defect_q.py MAX_WORDS; experiments/locomo_data.py MAX_WORDS
+  edit_limit: "min(240, max(30, n))"      # CAP_HI and limit() in v4cap.py, heldout_hotpot.py, musique_full.py, locomo_full.py
+  max_output: 32768                       # MAX_OUT in the same four scripts
+  synthesis_prompt: defect-gen-dense-v2   # experiments/dense_v4.py GEN
+  refinement_prompt: batch-v3-direct      # experiments/v4cap.py, musique_full.py, locomo_full.py VERSION
+  temperature: 0                          # every generation, refinement and judge call
+  seed: 2026                              # configs/default.yaml seed (splits, samples, permutation tests)
+
+datasets:
+  2wiki:
+    hub_threshold: 15                     # configs/datasets/2wiki.yaml hub_degree
+    N: 500                                # experiments/heldout_half.py TARGET
+    B: 123                                # chosen by experiments/heldout_half.py bsearch (runs/heldout/2wiki/b500.json)
+    non_empty_regions: 500
+    cov_P1: 0.9742
+    passages: title                       # by title entity; anchors' focus passages first
+    driver: experiments/v4cap.py          # V4-500-cap: V4-500 (experiments/heldout_half.py) refined with the final limits
+  hotpotqa:
+    hub_threshold: 10                     # configs/datasets/hotpotqa.yaml hub_degree
+    N: 472                                # experiments/heldout_hotpot.py TARGET
+    B: 111                                # chosen by heldout_half.b_search (runs/heldout/hotpotqa/b472.json)
+    non_empty_regions: 473
+    cov_P1: 0.9909
+    passages: title
+    driver: experiments/heldout_hotpot.py
+  musique:
+    hub_threshold: 10                     # experiments/musique_full.py HUB
+    N: 500                                # experiments/musique_full.py TARGET_N
+    B: 149                                # experiments/musique_full.py B
+    non_empty_regions: 501
+    cov_P1: 0.9847
+    passages: title
+    driver: experiments/musique_full.py
+  locomo:
+    hub_threshold: 6                      # experiments/locomo_full.py HUB
+    extra_hubs: the 18 conversation speakers   # experiments/locomo_b.py speakers(), SPEAKER_SKIP
+    N: 500                                # experiments/locomo_b.py TARGET_N
+    B: 16                                 # experiments/locomo_b.py B
+    non_empty_regions: 500
+    cov_P1: 0.9880
+    passages: provenance                  # the extraction records of the region's triples; anchors' records first
+    driver: experiments/locomo_b.py       # plan B: locomo_full.py's code with B = 16 and the speakers as hubs

@@ -1,0 +1,147 @@
+# Frozen configuration: weak refiners x defect questions (2wiki full run, experiments/weak_full.py) and the two
+# DeepSeek runs beside them, (F)-defect (experiments/defect_full.py, defect_q with DQ_SETTING=2wiki) and N3
+# (experiments/batch_n3.py). Written after the 2wiki runs from their code and run records (run.json, attempts,
+# eval summaries) at commit 05e8884. HotpotQA runs by this list without change; values marked "rule" are computed
+# per dataset by the rule given, the 2wiki value beside it.
+# Model names and extra bodies only; endpoints and keys stay in .env (never in this file).
+# tests/unit/test_interaction.py checks the prompt hashes against resources/prompts/.
+version: frozen_weak_defect_v1
+seed: 2026
+code:
+  commit: 05e8884
+  deeprefine_submodule: 41e6868          # third_party/DeepRefine, read only
+  drivers:
+    weak: experiments/weak_full.py
+    deepseek_defect: experiments/defect_full.py   # defect_q.py with DQ_SETTING=<dataset>
+    deepseek_n3: experiments/batch_n3.py
+
+models:
+  deepseek:                              # refine (F)-defect and N3; question generation; every judge
+    name: deepseek-ai/DeepSeek-V4.1-Flash
+    extra_body: {reasoning_effort: none}
+    env: QCOVER_REFINE / QCOVER_JUDGE
+  qwen:
+    name: Qwen/Qwen3.5-9B
+    extra_body: {chat_template_kwargs: {enable_thinking: false}}
+    provider: the refine endpoint's (DeepInfra)
+    list_price_usd_per_m: {input: 0.10, output: 0.15}
+  gemma:
+    name: google/gemma-3-4b-it
+    extra_body: {}
+    provider: the refine endpoint's (DeepInfra)
+    list_price_usd_per_m: {input: 0.05, output: 0.10}
+  reader:                                # downstream evaluation (PE.READER_ENV = QCOVER_PAPER_READER)
+    name: meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo
+    extra_body: {}
+  embedding:
+    name: Qwen/Qwen3-Embedding-0.6B      # pinned: the faiss indexes were built with it (dim 1024)
+
+prompts:                                 # resources/prompts/<name>.yaml, sha256
+  batch-v1-direct: 6f0f006ee4a5d92379a34254f7b2aaae4c255eb87d733dfcadeabbb91660a5b0
+  batch-v1-nq: 534f88b3a4ac82f42879e0b370825c7398b20ccfa8cbac58e8ca7b75befb268e
+  batch-v2-direct: dd6580c65564d181b1afba70a19d32a57cc5ff5c7474b88ea03a1e004f24ce5a
+  batch-v2-nq: a9b46d3d663bdd18f06714b65ca22358e9fddcb1209c2789b8643b1a21b692d0
+  defect-gen-v1: a281c0c6181d704511fc4ae00f9407bde06ac83bffe377b9a5b99c47a14ca4ac
+  defect-gen-dense-v1: 3a56f6feb7c7b2f02123052fb9f7c7754f9b25351ac31551a9ffb4a63b1e078b
+  defect-check-v1: 3b6355dd0a1379d8aa0d67caea131b923f8b6e9e5feafe4299e5fa67c9b865bb
+  edit-v1: 722ed6bd41e651cae86d21fcb2618d7357bd4a02b5f22bf478322c6d6e982895
+  edit-v1-nq: d3ab92db7db3e330ccbdee1c7f8c71f659dabb94448bcbc85ecc7cddffb12046
+  equiv-v1: bae9512477884dd1c60e5f9d60aad06499dcf9e4c881e7917cf6c38f239e0ebb
+  finalize-v1: 38a467b91ee427fd618e35740d8d0e1ae55ebbc7a421530183fbc2f5dffea6b9
+
+# Batches, passages, triples shared by (F)-defect and every weak group ("F regions")
+f_regions:
+  batches: one batch per (F) region of batch_full (B* regions; 2wiki 1007)
+  triples: the region's KG triples
+  passages: >-
+    the region's (F) focus passages, then the passages assigned to it by title entity (chain_check_v2, corpus order);
+    no passage-count limit; 1500-word cap (multihop_pilot.cap)
+  passage_labels: "[Pk] in that order (check.render)"
+  edit_limit_rule: "max(10, 3n), n = the original (F) batch's questions"    # 2wiki: total 29178
+
+# Question generation
+questions:
+  defect:                                # (F)-defect's questions; the weak fd / fa groups reuse them unchanged
+    prompt: defect-gen-v1
+    model: deepseek
+    calls: one a region
+    temperature: 0.0
+    max_tokens: 8192
+    groups: the foci of the region's (b) questions (anchors), K = 2 (b) questions a group at most
+    rule: one question per defect found (missing / wrong); a group with no defect one plain question marked none
+    check: 50 random questions, defect-check-v1, max_tokens 256      # 2wiki: 7632 questions
+  dense:                                 # weak dense group
+    prompt: defect-gen-dense-v1
+    model: deepseek
+    calls: one a group (batch_full's b = 5 groups of every (F) anchor; the anchor's group, all its entities)
+    temperature: 0.0
+    max_tokens: 16384
+    rule: every missing / wrong fact of every entity, one question each, no cap a group; no defect -> one plain question marked none
+    edit_limit_rule: "min(120, max(30, the batch's questions))"     # 2wiki: 4863 groups, 80782 questions
+
+# Refine
+refine_common:
+  temperature: 0.0
+  max_tokens: 8192
+  parse_retries: 2                       # qcover.refine.batch.PARSE_RETRIES
+  insert_only: true                      # single_edge.build(..., insert_only=True)
+  deeprefine_settings: configs/default.yaml refine (checkpoint_every 50)
+  old_fact_judge: deepseek, edit-v1 with the edit's question (question groups); edit-v1-nq (no-question groups)
+  no_benchmark_information: true         # generation and refine
+groups:
+  deepseek_F_defect:
+    label: (F)-缺陷
+    refiner: deepseek
+    prompt: batch-v1-direct
+    questions: defect, question text only
+    batches: f_regions
+    workers: 8
+  deepseek_N3:
+    label: N3
+    refiner: deepseek
+    prompt: batch-v1-nq
+    questions: none
+    batches: >-
+      corpus passages in corpus order, permuted with seed 2026, packed k a batch (word cap 1500 * max(1, k / 6); k the one
+      whose batch count is closest to (F)'s); a batch = its passages + every KG triple whose source passage is one of them
+      (TripleSources)                    # 2wiki: k 6, word cap 1500, 1020 batches
+    edit_limit_rule: "max(10, 3 * ceil((F) questions / (F) batches))"   # 2wiki: ceil(9540 / 1007) = 10 -> 30
+    workers: 8
+  weak_common:
+    workers: 16
+    max_timeouts_per_batch: 3            # a batch with 3 timeouts in all fails, no further retry
+    http_timeout_s: 600                  # refine only
+    batches: f_regions
+    stop_rule: parse failure rate > 20% or failed batches > 10% -> the group stops, the next starts
+  weak:
+    - {key: gemma/nq, label: gemma 无题, refiner: gemma, prompt: batch-v2-nq, questions: none, edit_limit: f_regions}
+    - {key: gemma/fd, label: gemma 缺陷题, refiner: gemma, prompt: batch-v2-direct, questions: "defect, question text only", edit_limit: f_regions}
+    - {key: gemma/fa, label: gemma 全字段, refiner: gemma, prompt: batch-v2-direct, questions: "defect, every field in the prompt: question (answer: ...; evidence: Pk, ...; defect: ...); old_fact judge gets the question text", edit_limit: f_regions}
+    - {key: qwen/nq, label: Qwen 无题, refiner: qwen, prompt: batch-v2-nq, questions: none, edit_limit: f_regions}
+    - {key: qwen/fd, label: Qwen 缺陷题, refiner: qwen, prompt: batch-v2-direct, questions: "defect, question text only", edit_limit: f_regions}
+    - {key: gemma/dense, label: gemma 密集, refiner: gemma, prompt: batch-v2-direct, questions: "dense, question text only", edit_limit: dense}
+  order: [gemma/nq, gemma/fd, gemma/fa, qwen/nq, qwen/fd, gemma/dense]
+
+# Judges (DeepSeek, temperature 0)
+judges:
+  edit_precision: 50 random changes (seed 2026), edit-v1-nq
+  dev_hits: >-
+    the dev missing facts (2wiki 122): a change whose two ends contain / are contained in the fact's, judged correct by
+    edit-v1 with the fact's sentence (batch_nq's rule)
+  equiv: equiv-v1
+
+# Downstream evaluation (batch_nq.stage_eval / stage_post)
+evaluation:
+  splits: {2wiki: [dev, test, ext], hotpotqa: [bench, ext]}
+  topN10_retrievers: [SubgraphRetriever, TogV3Retriever, HippoRAGRetriever, HippoRAG2Retriever, SimpleGraphRetriever]
+  topN20_retrievers: [SimpleGraphRetriever, TogV3Retriever]
+  jobs_at_once: 1
+  workers: 48
+  backoff: none                          # rag_eval --backoff-min 1000000
+  reader_correction: finalize-v1, same reader, temperature 0, max_tokens 64, every output without an answer section
+  right: EM or equiv-v1 equivalent (EM-wrong corrected outputs judged)
+  pooling: >-
+    a question's score on a KG = the mean over the retrievers (equal weights), only questions every retriever scored
+    (experiments/pooled.py)
+  stats: paired bootstrap over questions, 10000 resamples, seed 2026 a pair; 95% percentile interval; sign test over nonzero differences
+  failed_attempts: a job with errors or a 402 is moved to eval/_invalid/<time>/ and rerun; its cost counts

@@ -1,0 +1,41 @@
+# Dense defect-driven question generation, version defect-gen-dense-v1 (weak_defect, sample): one
+# call a group; the region's triples and passages given, the group's entities and triples marked;
+# every entity of the group (not only its anchor) checked against the passages and triples; every
+# fact about these entities the passages state that the triples miss or state wrongly, one
+# question per defect, no cap; a plain coverage question, marked "none", only when the group has
+# no defect. No benchmark information.
+# `user` is a str.format template: {TRIPLES} {PASSAGES} {ANCHOR} {ENTITIES} {GROUP_TRIPLES};
+# literal braces are doubled.
+# Never edit a released version: add a new file with a new version name.
+version: defect-gen-dense-v1
+system: |-
+  You check a knowledge graph against source passages and write questions about its
+  defects. You use only the triples and passages given, not outside knowledge.
+user: |-
+  Knowledge-graph triples of this part of the graph (subject | relation | object):
+  {TRIPLES}
+
+  Source passages:
+  {PASSAGES}
+
+  This group (work on this group only):
+  Anchor: {ANCHOR}
+  Entities of the group:
+  {ENTITIES}
+  Triples of the group (those with a group entity as subject or object):
+  {GROUP_TRIPLES}
+
+  Find every defect of the triples about this group's entities. Go through the group's
+  entities one by one, every entity listed, not only the anchor: for each entity, compare
+  what the passages state about it with the triples about it, and find every fact about it
+  that the passages state and the triples miss (missing) or state wrongly (wrong). For each
+  defect, write one question that the passages answer but the triples cannot answer or
+  answer wrongly; give its short answer, the ids of the passages it rests on, and the defect
+  type (missing / wrong). There is no limit on the number of questions. Only if you truly
+  find no defect for this group, write one ordinary question about the anchor that the
+  passages answer, and mark it "none".
+
+  Return JSON only:
+  {{"questions": [
+    {{"question": "question text", "answer": "short answer", "passages": ["P2"], "defect": "missing"}}
+  ]}}

@@ -1,0 +1,31 @@
+# Batch refine without questions, version batch-v1-nq (control N1 of batch-v1-direct):
+# the same triples and passages, no question list; the model lists the edits directly,
+# each quoting its passage sentence. Only inserts and relation fixes.
+# `user` is a str.format template: {TRIPLES} {PASSAGES} {MAX_EDITS};
+# literal braces are doubled.
+# Never edit a released version: add a new file with a new version name.
+version: batch-v1-nq
+system: |-
+  You check a knowledge graph against source passages. You
+  judge only from the triples and passages given, not from outside knowledge.
+user: |-
+  Knowledge-graph triples of this part of the graph (subject | relation | object):
+  {TRIPLES}
+
+  Source passages:
+  {PASSAGES}
+
+  Check these triples against the passages: list the edits that add what is missing
+  and fix what is wrong:
+  - insert: a fact the passages state explicitly that none of the triples gives;
+  - fix_relation: a triple whose relation the passages contradict; give its id and
+    the corrected triple with the same subject and object.
+  Every edit quotes, word for word, the sentence of
+  the passages it rests on. Do not delete triples. At most {MAX_EDITS} edits. If
+  nothing needs changing, give an empty list.
+
+  Return JSON only:
+  {{"edits": [
+    {{"op": "insert", "triple": ["subject", "relation", "object"], "evidence": "quoted sentence"}},
+    {{"op": "fix_relation", "target": "T5", "triple": ["subject", "relation", "object"], "evidence": "quoted sentence"}}
+  ]}}

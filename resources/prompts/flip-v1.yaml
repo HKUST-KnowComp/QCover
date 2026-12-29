@@ -1,0 +1,30 @@
+# Guard negative-flip judge, version flip-v1: for a guard question that the
+# original KG answered correctly and a refined KG did not, is the reference
+# answer right according to the region's passages, and is the refined KG's
+# answer right after all? `user` is a str.format template: {QUESTION}
+# {REFERENCE} {CANDIDATE} {PASSAGES}; literal braces are doubled. Never edit a
+# released version: add a new file with a new version name.
+version: flip-v1
+system: |-
+  You check answers to a question against source passages. You judge only from
+  the passages, not from outside knowledge.
+user: |-
+  Question: {QUESTION}
+
+  Reference answer: {REFERENCE}
+
+  Candidate answer: {CANDIDATE}
+
+  Source passages:
+  {PASSAGES}
+
+  Answer two things from the passages:
+  1. reference_correct: is the reference answer a correct answer to the question?
+  2. candidate_correct: is the candidate answer a correct answer to the question
+     (it may differ from the reference and still be correct, e.g. another entity
+     that also fits, or a more precise value)?
+  Use "unknown" when the passages do not say enough. An empty candidate, a
+  refusal, or unfinished reasoning (e.g. starting with "Thought:") is not correct.
+
+  Return JSON only:
+  {{"reference_correct": true or false or "unknown", "candidate_correct": true or false or "unknown", "reason": "one short sentence"}}

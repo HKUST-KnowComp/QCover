@@ -1,0 +1,21 @@
+# Does a generated multi-hop question need both of its passages? (multi-hop pilot, group C)
+# `user` is a str.format template: {QUESTION} {ANSWER} {PASSAGE_A} {PASSAGE_B}; literal braces are doubled.
+# Never edit a released version: add a new file with a new version name.
+version: multihop-check-v1
+system: |-
+  You judge questions against passages, only from the passages given.
+user: |-
+  Question: {QUESTION}
+  Answer: {ANSWER}
+
+  Passage A:
+  {PASSAGE_A}
+
+  Passage B:
+  {PASSAGE_B}
+
+  Can the answer be found from passage A alone, without passage B? Can it be found from
+  passage B alone, without passage A?
+
+  Return JSON only:
+  {{"a_alone": true, "b_alone": false}}

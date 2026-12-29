@@ -1,0 +1,13 @@
+# Naive single-question prompt, version naive-v1 -- verbatim from REAfiner
+# cheap_probes/exp2_run.py (SYSTEM_PROMPT, USER_TEMPLATE); the exp2 baseline.
+# `user` is a str.format template: {facts}; literal braces are doubled.
+version: naive-v1
+system: You write questions about facts in a knowledge graph.
+user: |-
+  Here are facts from a knowledge graph, one per line, as subject | relation | object:
+
+  {facts}
+
+  Write ONE question whose answer requires using these facts. The question must explicitly mention the key entity names that appear in the facts above.
+
+  Return JSON only, in the form {{"question": "..."}}

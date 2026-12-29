@@ -1,0 +1,29 @@
+# Single-fact questions about a focus entity, version single-v3 (neutral): no
+# knowledge-graph triples are shown and no preference for missing facts is
+# asked; up to {K} single-hop questions, each about a different fact of the
+# focus entity's own passage, each naming the focus entity. `user` is a
+# str.format template: {FOCUS} {FOCUS_PASSAGE} {PASSAGES} {K}; literal braces are
+# doubled. Never edit a released version: add a new file with a new version name.
+version: single-v3
+system: |-
+  You write single-fact questions from source passages.
+user: |-
+  Focus entity: {FOCUS}
+
+  The focus entity's passage:
+  {FOCUS_PASSAGE}
+
+  Other passages of this part of the corpus (context only):
+  {PASSAGES}
+
+  Write {K} questions. Each question:
+  - contains the name "{FOCUS}" and asks one fact about it, in one hop (no second
+    hop, no comparison, no two facts joined);
+  - has that fact as its answer, a short span of one sentence of the focus
+    entity's passage;
+  - asks a different fact from the other questions (different answers).
+  Order them as you like; if the passage states fewer than {K} facts about
+  "{FOCUS}", write as many as it states.
+
+  Return JSON only:
+  {{"questions": [{{"question": "...", "answer": "...", "evidence": "the sentence of the focus entity's passage, word for word"}}]}}

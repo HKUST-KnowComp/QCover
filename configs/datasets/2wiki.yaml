@@ -1,0 +1,23 @@
+name: 2wiki
+label: 2wikimultihopqa
+# paths are relative to the data root (QCOVER_DATA_ROOT, default <repo>/data)
+kg: kg/kg_2wikimultihopqa.pkl
+format: atlas_pickle
+# REAfiner's cache, and the same graph converted from the graphml (content-identical:
+# nodes, edges, attributes and their order; only the pickle bytes differ)
+sha256:
+  - 001f332ef0de877919aee8aeb67b050fdab8fb19a838d1cab43f00b86793f01a
+  - d6a723352abd9de3789bb2bb0812c63de8dddcf8ac338fc72386a8c2b9fc79b7
+# retrieval data (faiss indexes, embeddings, edge_list) -- see data/MANIFEST.md
+precompute: kg/2wikimultihopqa_output/precompute
+kg_name: 2wikimultihopqa
+encoder_model: Qwen/Qwen3-Embedding-0.6B
+# the AutoSchemaKG extraction record (qcover.refine.passages.TripleSources), under a source checkout
+extraction_record:
+  root: QCOVER_REAFINER_ROOT
+  path: data/kg/2wikimultihopqa_output/kg_extraction/2wikimultihopqa_extraction_record.json
+# the benchmark questions (qcover.refine.rag_eval)
+benchmark: benchmarks/2wikimultihopqa.json
+# H_rel = type-relation objects with weighted degree >= hub_degree; rule: the 99th percentile of the
+# entities' weighted degree (2wiki: 15)
+hub_degree: 15

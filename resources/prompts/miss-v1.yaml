@@ -1,0 +1,35 @@
+# Wrong-answer cause judge, version miss-v1: for a benchmark question a reader
+# answered wrongly on the original KG, (a) do the KG triples extracted from the
+# question's supporting passages contain correct facts that give the answer,
+# and (b) are those facts in the context the retriever returned? `user` is a
+# str.format template: {QUESTION} {ANSWER} {SUPPORT} {TRIPLES} {CONTEXT};
+# literal braces are doubled. Never edit a released version: add a new file
+# with a new version name.
+version: miss-v1
+system: |-
+  You analyse why a question-answering system answered a question wrongly. You
+  judge only from the material given, not from outside knowledge.
+user: |-
+  Question: {QUESTION}
+  Reference answer: {ANSWER}
+
+  Supporting sentences (they state the facts the answer rests on):
+  {SUPPORT}
+
+  Knowledge-graph triples extracted from the passages of these sentences
+  (subject | relation | object):
+  {TRIPLES}
+
+  Context the retriever returned for the question:
+  {CONTEXT}
+
+  Answer two things:
+  1. kg_supports: do the knowledge-graph triples contain the facts needed to
+     reach the reference answer, stated correctly (consistent with the supporting
+     sentences)? false if a needed fact is missing or wrong in the triples.
+  2. in_context: if kg_supports is true, do those needed facts appear in the
+     retrieved context (as triples or in passage text)? Use "n/a" when kg_supports
+     is false.
+
+  Return JSON only:
+  {{"kg_supports": true or false, "in_context": true or false or "n/a", "reason": "one short sentence"}}

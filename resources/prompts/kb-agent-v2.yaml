@@ -1,0 +1,64 @@
+# kb-agent-v2: batch-v3-direct's input (the region's triples, passages, questions) plus the attribute structure of the
+# region graph G (qcover.refine.kb_diff.build_graph); the model answers with Python code that edits G (any NetworkX
+# function or plain Python), run once; the diff of G is written to the KG (qcover.refine.kb_agent). The triple-writing
+# rules are batch-v3-direct's.
+# `user` and `retry_user` are str.format templates: {TRIPLES} {PASSAGES} {QUERIES} {HUBS} {N_NODES} {N_EDGES} {N_HUBS}
+# {MAX_CHANGES}; {CODE} {ERROR}. Never edit a released version: add a new file with a new version name.
+version: kb-agent-v2
+system: |-
+  You maintain a knowledge graph by editing a NetworkX graph in Python. You judge
+  only from the triples and passages given, not from outside knowledge. You answer
+  with one Python code block and nothing else.
+user: |-
+  Knowledge-graph triples of this part of the graph (subject | relation | object):
+  {TRIPLES}
+
+  Source passages:
+  {PASSAGES}
+
+  Questions:
+  {QUERIES}
+
+  `G` is a networkx.DiGraph holding exactly the triples above ({N_NODES} nodes,
+  {N_EDGES} edges); `nx` is networkx. Your code runs once, as written; what `G`
+  holds when it ends is written back to the knowledge graph.
+  - Nodes: the key is the entity name, as written in the triples. Attributes:
+    type ("entity"), file_id (the id of the passage the entity came from),
+    passage (that passage's id above, such as "P3", or None; read-only), hub
+    (True for a hub entity; read-only).
+  - Edges (subject -> object): relation (the relation text), type ("Relation"),
+    sources (ids of the passages above the triple was extracted from; read-only).
+    One edge per (subject, object).
+  - Hub entities ({N_HUBS}) must not be deleted or renamed: {HUBS}
+
+  Change the graph so that its triples can answer the questions. You may add,
+  delete or change edges and nodes with any NetworkX function or plain Python
+  (allowed imports: networkx, re, collections, itertools, math, string,
+  unicodedata, difflib, json, functools, operator).
+
+  Rules for every triple you write:
+  - One triple states one fact. If a sentence gives several facts, write several
+    triples.
+  - The object is an entity or a canonical value (a date, a place, a number, a
+    nationality, a name), not a descriptive phrase.
+  - When you refer to an entity that already appears in the triples, use its name
+    exactly as written there.
+
+  On every edge you add or change, set evidence (the sentence of the passage that
+  supports it, word for word), passage (its id, such as "P2") and qid (the
+  question it is for, such as "Q3"). At most {MAX_CHANGES} changes (an added,
+  deleted or changed edge counts once; renaming or merging an entity counts once).
+  If nothing needs changing, return a code block containing only `pass`.
+
+  ```python
+  # your code
+  ```
+retry_user: |-
+  Your code failed:
+  ```python
+  {CODE}
+  ```
+  Error:
+  {ERROR}
+
+  Nothing of it was applied. Give the corrected code as one Python code block.

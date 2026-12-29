@@ -1,0 +1,31 @@
+# Ineffective-insert judge, version noop-v1: DeepRefine proposed inserting a
+# fact between two entities that already share an edge, so nothing was
+# written. Is the proposed relation a genuinely new fact, and do the passages
+# support it? `user` is a str.format template: {QUESTION} {EXISTING}
+# {PROPOSED} {PASSAGES}; literal braces are doubled. Never edit a released
+# version: add a new file with a new version name.
+version: noop-v1
+system: |-
+  You compare facts in a knowledge graph with source passages. You judge only
+  from the passages, not from outside knowledge.
+user: |-
+  An editing system, working on the question below, proposed to insert a fact
+  between two entities that the knowledge graph already connects.
+
+  Question: {QUESTION}
+
+  Fact already in the graph: {EXISTING}
+  Proposed fact: {PROPOSED}
+
+  Source passages:
+  {PASSAGES}
+
+  Answer two things:
+  1. new_relation: does the proposed fact say something different from the fact
+     already in the graph? (false if it is the same relation reworded, or implied
+     by it)
+  2. supported: do the passages state the proposed fact? ("unknown" when they do
+     not say enough)
+
+  Return JSON only:
+  {{"new_relation": true or false, "supported": true or false or "unknown", "reason": "one short sentence"}}

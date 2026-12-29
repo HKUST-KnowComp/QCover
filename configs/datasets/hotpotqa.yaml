@@ -1,0 +1,18 @@
+name: hotpotqa
+label: hotpotqa
+# paths are relative to the data root (QCOVER_DATA_ROOT, default <repo>/data)
+kg: kg/kg_hotpotqa.pkl
+format: atlas_pickle
+sha256: 2516db1dfcefeaeea4a8057532575524d6ecece8455e4552c37c36add8fa8f05
+# retrieval data built by qcover (experiments/hotpot_data.py precompute) -- see data/MANIFEST.md
+precompute: kg/hotpotqa_output/precompute
+kg_name: hotpotqa
+encoder_model: Qwen/Qwen3-Embedding-0.6B
+# the AutoSchemaKG extraction record (qcover.refine.passages.TripleSources), under a source checkout
+extraction_record:
+  root: QCOVER_AUTOGRAPH_R1_ROOT
+  path: data/autograph/checkpoints/20260301_010653_qwen2.5-3B-autograph-easy-docsize15-textlinkingFalse-loose/global_step_50/actor/huggingface/constructed_kg/hotpotqa_output/kg_extraction/_workspace_data_autograph_checkpoints_20260301_010653_qwen2.5-3B-autograph-easy-docsize15-textlinkingFalse-loose_global_step_50_actor_huggingface_hotpotqa_output_20260301023220_1_in_1.json
+# the 1000-row benchmark with repeated _ids dropped (first kept): 944 (experiments/hotpot_data.py bench)
+benchmark: benchmarks/hotpotqa_944.json
+# H_rel degree threshold, the same rule as 2wiki: the 99th percentile of the entities' weighted degree (10)
+hub_degree: 10

@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qcover"
+version = "0.0.0"
+description = "Anchor-aware query generation that covers a knowledge graph region by region."
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26,<2",
+    "scipy>=1.15",
+    "networkx>=3.4",
+    "pandas>=2.3",
+    "faiss-cpu>=1.8",
+    "openai>=2.6",
+    "tenacity",
+    "json_repair",
+    "rapidfuzz>=3.14",
+    "pyyaml>=6",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=9"]
+# what third_party/atlas_rag_min imports at module level (retrievers, generation)
+atlas = ["torch>=2.1", "transformers", "sentence-transformers", "jsonschema"]
+
+[tool.setuptools.packages.find]
+where = ["src", "third_party"]
+include = ["qcover*", "atlas_rag_min*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "third_party", "tests"]
+# `requires_data`: a large-scale test on the full data under the data root
+#           (KG caches, retrieval precompute, run records; data/MANIFEST.md).
+#           Skipped when the data is not set up.
+# `parity`: compares qcover with the legacy REAfiner code ($QCOVER_REAFINER_ROOT,
+#           read-only). Skipped when that checkout is not available.
+# Regressions against REAfiner's frozen outputs read tests/fixtures/legacy and
+# run everywhere.
+# `slow`:   more than ~30 s on its own.
+markers = [
+    "requires_data: large-scale test on the full data (data/MANIFEST.md); skipped when missing",
+    "parity: qcover vs the legacy REAfiner code, side by side; skipped when it is not available",
+    "slow: takes more than ~30 seconds",
+]
+addopts = "-ra"

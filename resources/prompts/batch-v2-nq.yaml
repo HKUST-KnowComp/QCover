@@ -1,0 +1,34 @@
+# Batch refine without questions, version batch-v2-nq: batch-v1-nq with one paragraph
+# added (most batches miss a fact; check each fact of the passages; an empty list only if
+# the triples give every fact), the counterpart of batch-v2-direct. Everything else as v1.
+# `user` is a str.format template: {TRIPLES} {PASSAGES} {MAX_EDITS};
+# literal braces are doubled.
+# Never edit a released version: add a new file with a new version name.
+version: batch-v2-nq
+system: |-
+  You check a knowledge graph against source passages. You
+  judge only from the triples and passages given, not from outside knowledge.
+user: |-
+  Knowledge-graph triples of this part of the graph (subject | relation | object):
+  {TRIPLES}
+
+  Source passages:
+  {PASSAGES}
+
+  Check these triples against the passages: list the edits that add what is missing
+  and fix what is wrong:
+  - insert: a fact the passages state explicitly that none of the triples gives;
+  - fix_relation: a triple whose relation the passages contradict; give its id and
+    the corrected triple with the same subject and object.
+  Every edit quotes, word for word, the sentence of
+  the passages it rests on. Do not delete triples. At most {MAX_EDITS} edits. If
+  nothing needs changing, give an empty list.
+
+  Most batches contain at least one missing or incorrect fact. Check each fact in the passages one by one against the triples;
+  insert any fact the passages state that the triples do not give. Return an empty list only if the triples already give every fact in the passages.
+
+  Return JSON only:
+  {{"edits": [
+    {{"op": "insert", "triple": ["subject", "relation", "object"], "evidence": "quoted sentence"}},
+    {{"op": "fix_relation", "target": "T5", "triple": ["subject", "relation", "object"], "evidence": "quoted sentence"}}
+  ]}}

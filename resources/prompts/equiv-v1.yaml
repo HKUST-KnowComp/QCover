@@ -1,0 +1,32 @@
+# Answer-equivalence judge, version equiv-v1: is a candidate answer to a
+# question the same as the reference answer? Used on the EM flips of
+# qcover.refine.guard_eval. `user` is a str.format template: {QUESTION}
+# {REFERENCE} {CANDIDATE} {PASSAGES}; literal braces are doubled. Never edit a
+# released version: add a new file with a new version name.
+version: equiv-v1
+system: |-
+  You judge whether a candidate answer to a question means the same as the
+  reference answer. You are strict about what is referred to and lenient about
+  how it is written.
+user: |-
+  Question: {QUESTION}
+
+  Reference answer: {REFERENCE}
+
+  Candidate answer: {CANDIDATE}
+
+  Source passages (for checking what the names, dates and numbers refer to):
+  {PASSAGES}
+
+  The candidate is EQUIVALENT when it refers to the same entity, date or number
+  as the reference. Ignore formatting, punctuation, capitalisation, titles or
+  honorific prefixes (such as King, Queen, Elector, Sir, Dr.), different ways of
+  writing a date, and extra modifiers that do not change what is referred to.
+
+  The candidate is NOT EQUIVALENT when it is empty, "Unknown" or a refusal, an
+  unfinished reasoning text (for example starting with "Thought:") instead of an
+  answer, a restatement of the question, or when anything it adds contradicts
+  the reference answer.
+
+  Return JSON only:
+  {{"equivalent": true or false, "reason": "one short sentence"}}

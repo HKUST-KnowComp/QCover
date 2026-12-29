@@ -1,0 +1,31 @@
+# Relation families, matched against the relation string after
+# `.strip().lower()`. Python `re.search` semantics, no flags.
+#
+# type_families: REAfiner experiment 1c task D grouping (exp1b_relcand.TYPE_PATTERNS).
+#   Used twice:
+#     H_rel = objects of these relations  AND  weighted degree >= hub_degree
+#     N     = objects of these relations  (no degree threshold)  + nationality
+# The extractor emits free-form relation strings, so each family is a regex over
+# many surface spellings; the spellings actually matched are reported by
+# qcover.hubs.non_anchor.build_N.
+type_families:
+  - name: is-a family
+    pattern: '^(is|are|was|were)[ -]?an?$|^is-a$|^isa$|^instance of$|^type of$|^a$'
+  - name: occupation family
+    pattern: 'occupation|profession|worked as|works as|career|job'
+  - name: genre family
+    pattern: '^genre$|genres'
+  - name: role family
+    pattern: 'served as|acts as|role|position|title held'
+
+# Nationality / citizenship (exp3b). Surveyed, not guessed: 2wiki has 25
+# spellings over 89 edges, hotpotqa 13 over 27. Spellings longer than max_len
+# are sentence fragments the extractor emitted, not relations.
+nationality:
+  name: nationality family
+  pattern: 'nationalit|citizen|ethnic|^is from$|^hails from$|country of origin|country of birth'
+  max_len: 40
+  block:
+    - "country of release"
+    - "country of residence"
+    - "protect and upgrade citizen's rights to quality education at all levels"

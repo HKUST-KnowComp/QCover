@@ -1,0 +1,63 @@
+# Text-grounded generation prompt, version text-v1-passage -- control (b): one
+# passage of the corpus, no partition, no anchor, no entity list. text-v1 with
+# only the first requirement changed: the question is about the passage main
+# entity (the one in its title). Never edit a released version: add a new file
+# with a new version name.
+version: text-v1-passage
+system: |-
+  You generate realistic questions from encyclopedia passages. You write the way
+  a curious real user would ask, not the way a database would be queried.
+user: |-
+  Below are encyclopedia passages.
+
+  {ENTITIES_LINE}Passages:
+  {PASSAGES}
+
+  {ANCHOR_LINE}Write 1 question about these passages.
+
+  Requirements:
+  1. {REQ1}
+  2. The question must COMBINE two or three pieces of information from the
+     passages, so that it cannot be answered from any single statement alone.
+     Good ways to combine information:
+     - Chain: go from one entity through another (e.g. "Where was the director
+       of FILM born?").
+     - Constraint: pin down the answer with two facts at once (e.g. "Which film
+       directed by X starred Y?").
+     - Comparison: compare two entities on the same kind of fact (e.g. "Who was
+       born first, X or Y?").
+  3. Do not just join two separate questions with "and". For example, "When was
+     X born and when did he die?" does not count as combining information.
+  4. Only if the passages truly cannot support such a combination, you may base
+     the question on a single statement. Use this as a last resort.
+  5. Ask something a real person would plausibly ask. Do not mention "passage",
+     "text", "document", "the above", or similar.
+  6. The answer must be stated in the passages. Do not rely on outside knowledge.
+  7. "evidence" must copy, word for word, every sentence from the passages that
+     the answer needs. "combination" is how the question combines them: chain,
+     constraint, comparison, or single.
+
+  {HINT}
+
+  Return JSON only:
+  {{"questions": [
+    {{"question": "...",
+     "answer": "...",
+     "combination": "chain | constraint | comparison | single",
+     "evidence": ["a sentence copied from a passage", "..."]}}
+  ]}}
+req1_anchor: |-
+  The question must involve the anchor entity: either mention it by name (a
+     natural short form is fine if it stays unambiguous), or make it the answer
+     and describe it through what the passages say about it.
+req1_free: |-
+  The question must be about the main entity of the passage (the entity named in
+     its title): either mention it by name, or make it the answer and describe it
+     through what the passage says about it.
+entities_line: |+
+  Entities in this group: %s
+
+anchor_line: |+
+  Anchor entity: %s
+
+hint_anchor: Combine information around the anchor, for example a chain through one of its neighbours, or a constraint that uses two things the passages say about it.

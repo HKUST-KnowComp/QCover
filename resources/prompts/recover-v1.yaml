@@ -1,0 +1,22 @@
+# Recoverability judge, version recover-v1: do a benchmark question's supporting
+# sentences state, explicitly, every fact needed to reach the reference answer
+# (so a KG built from these passages could hold them)? `user` is a str.format
+# template: {QUESTION} {ANSWER} {SUPPORT}; literal braces are doubled. Never edit
+# a released version: add a new file with a new version name.
+version: recover-v1
+system: |-
+  You check whether source sentences state the facts a question needs. You judge
+  only from the sentences, not from outside knowledge.
+user: |-
+  Question: {QUESTION}
+  Reference answer: {ANSWER}
+
+  Supporting sentences:
+  {SUPPORT}
+
+  recoverable: do these sentences state explicitly every fact needed to reach the
+  reference answer? false if a needed fact is only implied, has to be guessed
+  (e.g. a bare date in parentheses whose meaning is unclear), or is absent.
+
+  Return JSON only:
+  {{"recoverable": true or false, "reason": "one short sentence"}}

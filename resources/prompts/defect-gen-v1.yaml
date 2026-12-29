@@ -1,0 +1,35 @@
+# Defect-driven question generation, version defect-gen-v1 ((F)-defect, sample): one call a
+# region; group by group (each named by its anchor), the facts the passages state that the
+# triples miss or state wrongly, one question per defect; a plain coverage question, marked
+# "none", only for a group without a defect. No benchmark information.
+# `user` is a str.format template: {TRIPLES} {PASSAGES} {GROUPS} {K}; literal braces are doubled.
+# Never edit a released version: add a new file with a new version name.
+version: defect-gen-v1
+system: |-
+  You check a knowledge graph against source passages and write questions about its
+  defects. You use only the triples and passages given, not outside knowledge.
+user: |-
+  Knowledge-graph triples of this part of the graph (subject | relation | object):
+  {TRIPLES}
+
+  Source passages:
+  {PASSAGES}
+
+  Groups (each named by its anchor entity):
+  {GROUPS}
+
+  Find as many defects of the triples as you can. Go through the groups one by one:
+  compare the passages with the triples about the group's anchor and its neighbours, and
+  find the facts the passages state that the triples miss (missing) or state wrongly
+  (wrong). For each defect, write one question that the passages answer but the triples
+  cannot answer or answer wrongly; give its short answer, the ids of the passages it rests
+  on, and the defect type (missing / wrong). At most {K} questions a group. Only for a
+  group where you truly find no defect, write one ordinary question about the group's
+  anchor that the passages answer, and mark it "none".
+
+  Return JSON only:
+  {{"groups": [
+    {{"group": "G1", "questions": [
+      {{"question": "question text", "answer": "short answer", "passages": ["P2"], "defect": "missing"}}
+    ]}}
+  ]}}

@@ -1,0 +1,20 @@
+# Does a defect question hit a real defect? (defect-gen-v1's questions): do the triples state
+# the answer, not state it, or state a different one?
+# `user` is a str.format template: {TRIPLES} {QUESTION} {ANSWER}; literal braces are doubled.
+# Never edit a released version: add a new file with a new version name.
+version: defect-check-v1
+system: |-
+  You judge a question against knowledge-graph triples, only from the triples given.
+user: |-
+  Knowledge-graph triples (subject | relation | object):
+  {TRIPLES}
+
+  Question: {QUESTION}
+  Answer: {ANSWER}
+
+  Do the triples, alone or combined, state this answer? "gives" if they state it,
+  "missing" if they do not state any answer to the question, "wrong" if they state a
+  different answer.
+
+  Return JSON only:
+  {{"verdict": "missing"}}

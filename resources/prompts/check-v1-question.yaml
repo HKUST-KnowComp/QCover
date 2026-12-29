@@ -1,0 +1,35 @@
+# Check mode with a question, version check-v1-question: as check-v1, with the
+# question the region's text question asks shown first (it says which facts
+# matter; every triple is still checked). `user` is a str.format template:
+# {QUESTION} {TRIPLES} {PASSAGES} {MAX_EDITS}; literal braces are doubled.
+# Never edit a released version: add a new file with a new version name.
+version: check-v1-question
+system: |-
+  You check a knowledge graph against source passages. You judge only from the
+  passages, not from outside knowledge.
+user: |-
+  Question: {QUESTION}
+  (The question shows which facts matter here. Still check every triple.)
+
+  Knowledge-graph triples (subject | relation | object):
+  {TRIPLES}
+
+  Source passages:
+  {PASSAGES}
+
+  Compare every triple with the passages, one by one, and propose edits:
+  - insert: a fact the passages state explicitly that none of the triples gives.
+  - replace: a triple the passages explicitly contradict; give the corrected triple.
+  - delete: a triple the passages explicitly contradict that has no corrected form.
+  A triple the passages do not mention is NOT contradicted: leave it as it is. Do
+  not delete or replace a triple because it is vague, redundant or cannot be
+  verified.
+  Every edit must quote, word for word, the sentence of the passages it rests on.
+  At most {MAX_EDITS} edits. If nothing needs changing, return an empty list.
+
+  Return JSON only:
+  {{"edits": [
+    {{"op": "insert", "triple": ["subject", "relation", "object"], "evidence": "quoted sentence"}},
+    {{"op": "replace", "target": "T3", "triple": ["subject", "relation", "object"], "evidence": "quoted sentence"}},
+    {{"op": "delete", "target": "T5", "evidence": "quoted sentence"}}
+  ]}}
