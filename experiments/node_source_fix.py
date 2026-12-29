@@ -39,7 +39,7 @@ V = {"2wiki": (RUNS / "heldout/2wiki/V4-500/sample.json", RUNS / "v4cap/2wiki/V4
      "hotpotqa_rx": (RX / "sample.json", RX / "V4d", "V4d")}
 GR = {"2wiki": RUNS / "graphrefine/2wiki/full", "hotpotqa": RUNS / "graphrefine/hotpotqa/full", "musique": RUNS / "musique/full/graphrefine/musique/full", "locomo": RUNS / "locomo/full/graphrefine/locomo/full"}
 DR = {ds: RUNS / "deeprefine_full" / ds / "q" for ds in DS}
-JOBS = [("qcover", ds) for ds in DS + ("hotpotqa_rx",)] + [(m, ds) for m in ("deeprefine", "graphrefine") for ds in DS]
+JOBS = [("qcover", ds) for ds in DS] + [(m, ds) for m in ("deeprefine", "graphrefine") for ds in DS]   # the re-extracted pilot graph (Appendix O) is not part of this release
 
 
 def jsonl(p):
