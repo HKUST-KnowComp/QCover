@@ -22,8 +22,8 @@ triple of a region with queries reaches the refiner in exactly one batch.
 - **Defect-oriented query synthesis.** For each group, the synthesizer writes questions aimed at likely defects. The
   answer, evidence and defect type it produces are withheld from the refiner.
 - **Region-batched refinement.** One refiner call per region sees the region's triples, passages and questions and
-  proposes `insert` and `replace` edits. A `replace` is written only after the old-fact judge, a separate LLM call,
-  confirms that the passages contradict the old triple.
+  proposes `insert` and `replace` edits. A `replace` is written only if the old-fact judge, a separate LLM call, does
+  not find the old triple supported by the passages.
 
 This repository contains the code of the paper's experiments as it was run: the two-level partition, query synthesis,
 refinement, the RAG evaluation, the two baselines (DeepRefine, GraphRefine) and the significance tests, on
